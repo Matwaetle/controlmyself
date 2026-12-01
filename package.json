@@ -1,0 +1,27 @@
+{
+  "name": "life-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LIFE OS 1단계 MVP — 프로젝트 포트폴리오, 오늘 목표, 시간 예산, 일정, 인박스, 회고",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
