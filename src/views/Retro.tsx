@@ -31,6 +31,9 @@ export function RetroView({ db, update, today }: ViewProps) {
   };
 
   const firstActionToGoal = () => {
+    if (db.goals.some(g => g.date === tomorrow && g.text === form.firstAction.trim())) {
+      return setMsg(`${tomorrow} 목표에 이미 있어요.`);
+    }
     const r = addGoal(db.goals, tomorrow, form.firstAction);
     if (!r.ok) return setMsg(r.error === 'LIMIT' ? '내일 목표가 이미 3개예요.' : '첫 행동을 먼저 적어 주세요.');
     update(d => ({ ...d, goals: r.goals }));

@@ -65,8 +65,8 @@ export function changeStatus(
 
   if (to !== 'ACTIVE') return { ok: true, projects: replace(projects, withStatus(target, to, now)) };
 
-  // 이미 정식 활성이면 바꿀 것이 없다.
-  if (countsTowardWip(target, today)) return { ok: true, projects };
+  // 이미 정식 활성이면 바꿀 것이 없다. (예외 기한이 지난 활성은 아래에서 다시 판단: 자리가 있으면 정식 활성, 없으면 선택)
+  if (countsTowardWip(target, today) && !target.exceptionUntil) return { ok: true, projects };
 
   const others = projects.filter(p => p.id !== id);
   if (activeLoad(others, today) < limit) {

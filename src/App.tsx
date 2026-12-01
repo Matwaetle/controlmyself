@@ -24,7 +24,7 @@ const SAVE_LABEL = {
   saved: '저장됨',
   saving: '저장 중…',
   error: '저장 실패 — 서버가 켜져 있는지 확인',
-  conflict: '다른 탭의 변경을 불러왔습니다. 방금 변경은 반영되지 않았어요.',
+  conflict: '저장 충돌',
 } as const;
 
 function tabFromHash(): Tab {
@@ -33,7 +33,7 @@ function tabFromHash(): Tab {
 }
 
 export function App() {
-  const { db, update, state, loadError, retry, reload } = useStore();
+  const { db, update, state, loadError, retry, reload, keepMine, keepLatest } = useStore();
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [clock, setClock] = useState(() => new Date());
   const [capture, setCapture] = useState('');
@@ -122,7 +122,7 @@ export function App() {
             placeholder="떠오른 아이디어·할 일 바로 적기 (Ctrl+K 또는 /)"
             aria-label="빠른 기록"
           />
-          <button type="submit">{captured ? '저장됨 ✓' : '인박스로'}</button>
+          <button type="submit">{captured ? '적었어요 ✓' : '인박스로'}</button>
         </form>
         <span className={`save save-${state}`} role="status">
           {SAVE_LABEL[state]}
@@ -133,6 +133,15 @@ export function App() {
           )}
         </span>
       </header>
+      {state === 'conflict' && (
+        <div className="conflict" role="alert">
+          다른 탭(또는 창)에서 먼저 저장해서 이 탭의 최근 변경이 저장되지 않았어요. 지금 화면은 최신 저장본이에요.
+          <button onClick={keepMine}>이 탭 버전으로 덮어쓰기</button>
+          <button className="link" onClick={keepLatest}>
+            최신 저장본 유지 (이 탭 변경 버리기)
+          </button>
+        </div>
+      )}
       <nav className="tabs">
         {TABS.map(t => (
           <a key={t.id} href={`#${t.id}`} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>

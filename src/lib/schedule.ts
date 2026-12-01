@@ -5,9 +5,13 @@ export type BlockResult = { ok: true } | { ok: false; error: 'BAD_TIME' } | { ok
 
 const overlaps = (a: Block, b: Block) => toMin(a.start) < toMin(b.end) && toMin(b.start) < toMin(a.end);
 
+/** 00:00~23:59, 끝 시각은 하루의 끝인 24:00 도 허용 */
+const validTime = (t: string, isEnd: boolean) =>
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(t) || (isEnd && t === '24:00');
+
 /** 한 시간대에는 한 블록만. 수면·여가 블록과 겹치는 것은 별도 오류로 알린다. */
 export function checkBlock(existing: Block[], block: Block): BlockResult {
-  if (!/^\d\d:\d\d$/.test(block.start) || !/^\d\d:\d\d$/.test(block.end) || toMin(block.end) <= toMin(block.start)) {
+  if (!validTime(block.start, false) || !validTime(block.end, true) || toMin(block.end) <= toMin(block.start)) {
     return { ok: false, error: 'BAD_TIME' };
   }
   const sameDay = existing.filter(b => b.date === block.date && b.id !== block.id);

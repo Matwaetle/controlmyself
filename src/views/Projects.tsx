@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { activeLoad, changeStatus, countsTowardWip, isOverLimit, type ActivateChoice } from '../lib/wip.ts';
 import { addDays, uid } from '../lib/date.ts';
 import { STATUS_LABEL, STATUS_ORDER, type Project, type ProjectStatus } from '../lib/types.ts';
@@ -108,6 +108,10 @@ export function Projects({ db, update, today }: ViewProps) {
   };
 
   const target = pending && db.projects.find(p => p.id === pending.id);
+  const cancel = () => {
+    setPending(null);
+    setError('');
+  };
 
   return (
     <div>
@@ -119,7 +123,7 @@ export function Projects({ db, update, today }: ViewProps) {
         <button onClick={() => setAdding(a => !a)}>{adding ? '닫기' : '+ 새 프로젝트'}</button>
       </div>
       {over && <p className="warn">활성 프로젝트가 제한을 넘었어요. 하나를 유지·대기로 내리거나 제한을 조정하세요.</p>}
-      {error && <p className="error">{error}</p>}
+      {error && !pending && <p className="error">{error}</p>}
 
       {adding && (
         <form className="card form" onSubmit={create}>
@@ -157,6 +161,11 @@ export function Projects({ db, update, today }: ViewProps) {
                       <span className={`badge ${countsTowardWip(p, today) ? 'danger' : 'warn'}`}>
                         {countsTowardWip(p, today) ? '예외 기한 지남' : `예외 ~${p.exceptionUntil.slice(5)}`}
                       </span>
+                    )}
+                    {p.status === 'ACTIVE' && p.exceptionUntil && countsTowardWip(p, today) && (
+                      <button className="link" onClick={() => applyStatus(p.id, 'ACTIVE')}>
+                        다시 정하기
+                      </button>
                     )}
                   </header>
                   {p.nextAction && <p>다음 행동: {p.nextAction}</p>}
@@ -206,14 +215,16 @@ export function Projects({ db, update, today }: ViewProps) {
         actives={db.projects.filter(p => countsTowardWip(p, today))}
         limit={limit}
         today={today}
-        onCancel={() => setPending(null)}
+        error={error}
+        onCancel={cancel}
         onChoose={choice => pending && applyStatus(pending.id, 'ACTIVE', { choice })}
       />
       <StopDialog
         open={pending?.kind === 'stop' && !!target}
         project={target ?? null}
         today={today}
-        onCancel={() => setPending(null)}
+        error={error}
+        onCancel={cancel}
         onStop={stop => pending && applyStatus(pending.id, 'STOPPED', { stop })}
       />
     </div>
@@ -255,13 +266,21 @@ function ActivateDialog(props: {
   actives: Project[];
   limit: number;
   today: string;
+  error: string;
   onCancel: () => void;
   onChoose: (c: ActivateChoice) => void;
 }) {
-  const { open, project, actives, limit, today, onCancel, onChoose } = props;
+  const { open, project, actives, limit, today, error, onCancel, onChoose } = props;
   const [swapId, setSwapId] = useState('');
   const [demoteTo, setDemoteTo] = useState<'MAINTAIN' | 'QUEUED'>('MAINTAIN');
   const [until, setUntil] = useState(addDays(today, 7));
+  useEffect(() => {
+    if (open) {
+      setSwapId('');
+      setUntil(addDays(today, 7));
+    }
+  }, [open, today]);
+  const others = actives.filter(p => p.id !== project?.id);
   return (
     <Modal open={open} title={`활성 자리가 가득 찼어요 (${limit}/${limit})`} onClose={onCancel}>
       <p>
@@ -277,7 +296,7 @@ function ActivateDialog(props: {
           <h4>2. 교체한다</h4>
           <select value={swapId} onChange={e => setSwapId(e.target.value)} aria-label="내릴 프로젝트">
             <option value="">내릴 프로젝트 선택</option>
-            {actives.map(p => (
+            {others.map(p => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
@@ -298,6 +317,7 @@ function ActivateDialog(props: {
           <button onClick={() => onChoose({ kind: 'exception', until })}>예외로 활성화</button>
         </div>
       </div>
+      {error && <p className="error">{error}</p>}
       <button className="link" onClick={onCancel}>
         취소
       </button>
@@ -309,13 +329,22 @@ function StopDialog(props: {
   open: boolean;
   project: Project | null;
   today: string;
+  error: string;
   onCancel: () => void;
   onStop: (s: { reason: string; reviewDate?: string; resumeCondition?: string }) => void;
 }) {
-  const { open, project, today, onCancel, onStop } = props;
+  const { open, project, today, error, onCancel, onStop } = props;
   const [reason, setReason] = useState('');
   const [reviewDate, setReviewDate] = useState(addDays(today, 30));
   const [resume, setResume] = useState('');
+  // 열릴 때마다 비운다(다른 프로젝트에 이전 입력이 이어지지 않게).
+  useEffect(() => {
+    if (open) {
+      setReason('');
+      setResume('');
+      setReviewDate(addDays(today, 30));
+    }
+  }, [open, today]);
   return (
     <Modal open={open} title={`'${project?.name}' 중단`} onClose={onCancel}>
       <p className="muted">포기와 대기를 구분하려고 이유와 재검토일을 남겨요.</p>
@@ -324,8 +353,6 @@ function StopDialog(props: {
         onSubmit={e => {
           e.preventDefault();
           onStop({ reason, reviewDate, resumeCondition: resume });
-          setReason('');
-          setResume('');
         }}
       >
         <label>
@@ -337,6 +364,7 @@ function StopDialog(props: {
         <label>
           재개 조건 <input value={resume} onChange={e => setResume(e.target.value)} placeholder="예: 기말고사 끝나면" />
         </label>
+        {error && <p className="error">{error}</p>}
         <div className="row">
           <button type="submit" disabled={!reason.trim()}>
             중단하기

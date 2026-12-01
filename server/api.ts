@@ -17,14 +17,19 @@ interface Stored {
 
 const ARRAY_KEYS = ['projects', 'goals', 'blocks', 'inbox', 'retros'] as const;
 
+const BUDGET_KEYS = ['sleep', 'fixed', 'meals', 'leisure', 'exercise', 'buffer'] as const;
+const isNum = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** 화면이 깨지지 않을 최소 형식만 검사한다(업무 규칙은 화면의 로직이 지킨다). */
 export function isValidDB(x: unknown): x is DB {
-  if (!x || typeof x !== 'object') return false;
-  const d = x as Record<string, unknown>;
+  if (!isObj(x)) return false;
+  if (x.version !== 1 || !ARRAY_KEYS.every(k => Array.isArray(x[k]) && (x[k] as unknown[]).every(isObj))) return false;
+  const b = x.budget;
+  const s = x.settings;
   return (
-    d.version === 1 &&
-    ARRAY_KEYS.every(k => Array.isArray(d[k])) &&
-    typeof d.budget === 'object' && d.budget !== null &&
-    typeof d.settings === 'object' && d.settings !== null
+    isObj(b) && BUDGET_KEYS.every(k => isNum(b[k], 0, 24)) && isNum(b.planRatio, 0.5, 1) &&
+    isObj(s) && isNum(s.wipLimit, 1, 10) && typeof s.mode === 'string'
   );
 }
 
@@ -42,7 +47,7 @@ function save(path: string, data: Stored): void {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.tmp`;
   writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-  if (existsSync(path)) copyFileSync(path, path.replace(/\.json$/, '.bak.json'));
+  if (existsSync(path)) copyFileSync(path, /\.json$/.test(path) ? path.replace(/\.json$/, '.bak.json') : `${path}.bak`);
   renameSync(tmp, path);
 }
 

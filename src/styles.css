@@ -152,3 +152,5 @@ main { max-width: 72rem; margin: 0 auto; padding: 1.2rem; }
 .mode-exam .top { background: #3a1f4d; }
 .mode-research .top { background: #1f3f3a; }
 .mode-rest .top { background: #4b5a3a; }
+.conflict { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; background: var(--danger-bg); color: var(--danger); padding: .6rem 1.2rem; }
+.modal .error { margin: .5rem 0; }

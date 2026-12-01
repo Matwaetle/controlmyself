@@ -16,7 +16,8 @@ export function Settings({ db, update }: ViewProps) {
   const b = db.budget;
   const r = computeBudget(b);
   const setBudget = (key: keyof Budget, v: number) => {
-    if (!Number.isFinite(v) || v < 0) return;
+    if (!Number.isFinite(v) || v < 0 || v > 24) return;
+    if (key === 'planRatio' && (v < 0.5 || v > 1)) return;
     update(d => ({ ...d, budget: { ...d.budget, [key]: v } }));
   };
 
@@ -61,7 +62,7 @@ export function Settings({ db, update }: ViewProps) {
                 max={1}
                 step={0.05}
                 value={b.planRatio}
-                onChange={e => e.target.valueAsNumber <= 1 && setBudget('planRatio', e.target.valueAsNumber)}
+                onChange={e => setBudget('planRatio', e.target.valueAsNumber)}
               />
             </span>
             <small className="muted">남은 시간의 80~85%만 배정 (초기 정책)</small>
@@ -82,6 +83,7 @@ export function Settings({ db, update }: ViewProps) {
         )}
         {r.warnings.includes('SLEEP_LOW') && <p className="warn">수면이 8시간보다 적어요. 기본 제약은 8~10시간 수면 기회예요.</p>}
         {r.warnings.includes('RATIO_HIGH') && <p className="warn">배정 비율이 85%를 넘으면 계획이 자주 깨져요.</p>}
+        {b.planRatio < 0.8 && <p className="muted">배정 비율이 초기 정책(80~85%)보다 낮아요. 여유가 많은 설정이에요.</p>}
       </section>
 
       <section className="card">

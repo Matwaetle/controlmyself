@@ -25,16 +25,29 @@ if (!existsSync(join(DIST, 'index.html'))) {
 const api = createApiHandler();
 
 createServer((req, res) => {
-  const path = decodeURIComponent(new URL(req.url ?? '/', 'http://local').pathname);
-  if (path.startsWith('/api/')) return void api(req, res);
-  let file = resolve(DIST, '.' + path);
-  if (!file.startsWith(DIST + sep) && file !== DIST) {
-    res.statusCode = 403;
-    return void res.end();
+  // 잘못된 요청 하나로 서버가 죽지 않게 전부 감싼다.
+  try {
+    let path: string;
+    try {
+      path = decodeURIComponent(new URL(req.url ?? '/', 'http://local').pathname);
+    } catch {
+      res.statusCode = 400;
+      return void res.end();
+    }
+    if (path.startsWith('/api/')) return void api(req, res);
+    let file = resolve(DIST, '.' + path);
+    if (!file.startsWith(DIST + sep) && file !== DIST) {
+      res.statusCode = 403;
+      return void res.end();
+    }
+    if (!existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
+    res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
+    res.end(readFileSync(file));
+  } catch (e) {
+    console.error('[lifeos-static]', e);
+    if (!res.headersSent) res.statusCode = 500;
+    res.end();
   }
-  if (!existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
-  res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
-  res.end(readFileSync(file));
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`LIFE OS: http://127.0.0.1:${PORT}  (데이터: ${DEFAULT_DATA_PATH})`);
 });

@@ -44,7 +44,7 @@ export function Schedule({ db, update, today, now }: ViewProps) {
     if (err) return setMsg(err);
     update(d => ({ ...d, blocks: [...d.blocks, b] }));
     setMsg('');
-    setForm(f => ({ ...f, start: f.end, end: minutesToHHMM(Math.min(toMin(f.end) + 60, 23 * 60 + 59)), title: '', projectId: '', doneCriteria: '' }));
+    setForm(f => ({ ...f, start: f.end === '24:00' ? '23:00' : f.end, end: minutesToHHMM(Math.min(toMin(f.end) + 60, 24 * 60)), title: '', projectId: '', doneCriteria: '' }));
   };
 
   const copyFromPrevDay = () => {
@@ -118,7 +118,22 @@ export function Schedule({ db, update, today, now }: ViewProps) {
               시작 <input type="time" value={form.start} onChange={e => setForm({ ...form, start: e.target.value })} required />
             </label>
             <label>
-              끝 <input type="time" value={form.end} onChange={e => setForm({ ...form, end: e.target.value })} required />
+              끝
+              <input
+                type="time"
+                value={form.end === '24:00' ? '' : form.end}
+                disabled={form.end === '24:00'}
+                onChange={e => setForm({ ...form, end: e.target.value })}
+                required={form.end !== '24:00'}
+              />
+              <span className="unit">
+                <input
+                  type="checkbox"
+                  checked={form.end === '24:00'}
+                  onChange={e => setForm({ ...form, end: e.target.checked ? '24:00' : '23:00' })}
+                />
+                자정(24:00)까지
+              </span>
             </label>
             <label>
               종류

@@ -56,6 +56,12 @@ describe('저장 API', () => {
     expect((await put({ rev: 1, db: { version: 2 } })).status).toBe(400);
   });
 
+  it('예산·설정이 비었거나 범위를 벗어나면 거부한다', async () => {
+    expect((await put({ rev: 1, db: { ...emptyDB(), budget: {} } })).status).toBe(400);
+    expect((await put({ rev: 1, db: { ...emptyDB(), settings: { mode: 'balance', wipLimit: 0 } } })).status).toBe(400);
+    expect((await put({ rev: 1, db: { ...emptyDB(), goals: [1, 2] } })).status).toBe(400);
+  });
+
   it('JSON 이 아닌 요청은 거부한다', async () => {
     const r = await fetch(`${base}/api/db`, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: '{}' });
     expect(r.status).toBe(415);

@@ -60,6 +60,19 @@ describe('WIP 제한', () => {
     expect(isOverLimit(r.projects, addDays(until, 1), 3)).toBe(true);
   });
 
+  it('기한이 지난 예외는 다시 고를 수 있다(연장·대기열)', () => {
+    const ps = [...three, proj('d', 'ACTIVE', { exceptionUntil: '2026-11-30' })];
+    expect(changeStatus(ps, 'd', 'ACTIVE', TODAY, 3)).toEqual({ ok: false, error: 'WIP_FULL' });
+    const ext = changeStatus(ps, 'd', 'ACTIVE', TODAY, 3, { choice: { kind: 'exception', until: '2026-12-05' } });
+    expect(ext.ok && ext.projects.find(p => p.id === 'd')!.exceptionUntil).toBe('2026-12-05');
+    const q = changeStatus(ps, 'd', 'ACTIVE', TODAY, 3, { choice: { kind: 'queue' } });
+    expect(q.ok && q.projects.find(p => p.id === 'd')!.status).toBe('QUEUED');
+    // 자리가 나 있으면 정식 활성으로 바뀐다
+    const roomy = [proj('a', 'ACTIVE'), proj('d', 'ACTIVE', { exceptionUntil: '2026-11-30' })];
+    const full = changeStatus(roomy, 'd', 'ACTIVE', TODAY, 3);
+    expect(full.ok && full.projects.find(p => p.id === 'd')!.exceptionUntil).toBeUndefined();
+  });
+
   it('예외 기한이 오늘 이전이면 거부한다', () => {
     const r = changeStatus(three, 'd', 'ACTIVE', TODAY, 3, { choice: { kind: 'exception', until: '2026-11-30' } });
     expect(r).toEqual({ ok: false, error: 'BAD_EXCEPTION_DATE' });
@@ -128,6 +141,12 @@ describe('일정', () => {
 
   it('시작이 끝보다 늦으면 거부한다', () => {
     expect(checkBlock([], blk('x', '21:00', '20:00', 'work'))).toEqual({ ok: false, error: 'BAD_TIME' });
+  });
+
+  it('없는 시각은 거부하고, 끝 시각 24:00 은 허용한다', () => {
+    expect(checkBlock([], blk('x', '23:00', '99:99', 'work'))).toEqual({ ok: false, error: 'BAD_TIME' });
+    expect(checkBlock([], blk('x', '24:00', '24:00', 'work'))).toEqual({ ok: false, error: 'BAD_TIME' });
+    expect(checkBlock([], blk('x', '23:00', '24:00', 'leisure')).ok).toBe(true);
   });
 
   it('여가·수면과 겹치면 보호 충돌로 거부한다', () => {
