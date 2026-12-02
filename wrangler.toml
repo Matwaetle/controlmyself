@@ -1,0 +1,11 @@
+# Cloudflare Pages 설정. 배포: npm run deploy  (설계: docs/deploy-cloudflare.md)
+# 이메일·Access AUD·팀 도메인은 여기 쓰지 않는다 — `wrangler pages secret put` 비밀 변수로만.
+name = "lifeos"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lifeos"
+database_id = "653e7dcb-1aa3-41ee-a043-aa2389e54bf1"
+migrations_dir = "migrations"
