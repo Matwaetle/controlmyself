@@ -305,6 +305,7 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; }
 
 /* 알림 */
 .toasts { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 20; width: max-content; max-width: calc(100% - 32px); }
+.toasts [role=status] { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .toast {
   display: flex; align-items: center; gap: 12px; background: var(--btn); color: var(--btnink); padding: 10px 10px 10px 16px;
   border-radius: 10px; font-size: 15px; box-shadow: var(--shadow); animation: toast-in .25s ease-out;

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDB, type Block, type DB } from './types.ts';
 import {
-  bigParts, completeBlock, currentBlock, extendBlock, homeAlerts, homeState, nextBlock, progress, undoComplete, upcomingBlocks, workTime,
+  bigParts, completeBlock, currentBlock, extendBlock, extendWhy, homeAlerts, homeState, nextBlock, progress, undoComplete, upcomingBlocks, workTime,
 } from './today.ts';
 import { fmtHM, fmtKoDate, minutesToHHMM, toMin } from './date.ts';
+import { MAX_GOALS, restoreGoal } from './goals.ts';
+import { pushToast } from './toast.ts';
 
 const D = '2026-12-02';
 const blk = (id: string, start: string, end: string, kind: Block['kind'] = 'work', extra: Partial<Block> = {}): Block => ({
@@ -129,5 +131,57 @@ describe('확인할 것', () => {
   it('새 인박스는 굵지 않은 한 줄', () => {
     const d = db({ inbox: [{ id: 'i', text: 't', createdAt: '', status: 'new' }] });
     expect(homeAlerts(d, D, 0)).toEqual([{ id: 'inbox', title: '정리 안 한 인박스 1개', action: { label: '보기', tab: 'inbox' }, plain: true }]);
+  });
+});
+
+describe('10분 더 — 막힌 이유 문구', () => {
+  it('완료한 블록과 겹치면 "완료한 블록"이라고 말한다', () => {
+    const r = extendBlock([blk('a', '19:00', '20:50'), blk('b', '20:50', '21:10', 'work', { doneAt: '2026-12-02T20:00:00Z' })], 'a');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(extendWhy(r)).toBe('완료한 블록(20:50 b)과 겹쳐서 늘릴 수 없어요.');
+  });
+  it('완료하지 않은 다음 블록이면 "다음 블록"', () => {
+    const r = extendBlock([blk('a', '19:00', '20:50'), blk('b', '20:50', '21:10', 'rest')], 'a');
+    if (!r.ok) expect(extendWhy(r)).toBe('다음 블록(20:50 b)과 겹쳐서 늘릴 수 없어요.');
+  });
+  it('완료한 여가 블록과 겹쳐도 "완료한 블록"', () => {
+    const r = extendBlock([blk('a', '22:00', '23:00'), blk('l', '23:00', '24:00', 'leisure', { doneAt: '2026-12-02T23:30:00Z' })], 'a');
+    if (!r.ok) expect(extendWhy(r)).toBe('완료한 블록(23:00 l)과 겹쳐서 늘릴 수 없어요.');
+    else throw new Error('막혀야 함');
+  });
+  it('NOT_FOUND 도 빈 문구가 아니다', () => {
+    const r = extendBlock([blk('a', '19:00', '20:50')], 'zz');
+    expect(r).toEqual({ ok: false, reason: 'NOT_FOUND' });
+    if (!r.ok) expect(extendWhy(r)).not.toBe('');
+  });
+});
+
+describe('목표 되돌리기', () => {
+  const g = (id: string, date = D) => ({ id, date, text: id, done: false });
+  it('빈자리가 있으면 되살린다', () => {
+    expect(restoreGoal([g('a')], g('b'))?.map(x => x.id)).toEqual(['a', 'b']);
+  });
+  it(`그날 목표가 ${MAX_GOALS}개면 되살리지 않는다`, () => {
+    expect(restoreGoal([g('a'), g('b'), g('c')], g('d'))).toBeNull();
+  });
+  it('다른 날 목표는 세지 않는다', () => {
+    expect(restoreGoal([g('a', '2026-12-01'), g('b', '2026-12-01'), g('c', '2026-12-01')], g('d'))).not.toBeNull();
+  });
+  it('이미 있으면 그대로', () => {
+    const gs = [g('a')];
+    expect(restoreGoal(gs, g('a'))).toBe(gs);
+  });
+});
+
+describe('알림 쌓기', () => {
+  const t = (id: number, undo = false) => ({ id, msg: String(id), undo: undo ? () => {} : undefined });
+  it('3개를 넘으면 되돌리기 없는 알림부터 뺀다', () => {
+    expect(pushToast([t(1, true), t(2), t(3)], t(4)).map(x => x.id)).toEqual([1, 3, 4]);
+  });
+  it('모두 되돌리기가 있으면 가장 오래된 것을 뺀다', () => {
+    expect(pushToast([t(1, true), t(2, true), t(3, true)], t(4)).map(x => x.id)).toEqual([2, 3, 4]);
+  });
+  it('3개 이하면 그대로 쌓는다', () => {
+    expect(pushToast([t(1)], t(2)).map(x => x.id)).toEqual([1, 2]);
   });
 });

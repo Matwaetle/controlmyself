@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { addGoal, MAX_GOALS } from '../lib/goals.ts';
+import { addGoal, MAX_GOALS, restoreGoal } from '../lib/goals.ts';
 import { fmtKoDate, minutesToHHMM, toMin, uid } from '../lib/date.ts';
-import { BLOCK_LABEL, MODE_LABEL, PROTECTED_KINDS, type Block } from '../lib/types.ts';
+import { BLOCK_LABEL, MODE_LABEL, PROTECTED_KINDS } from '../lib/types.ts';
 import {
-  bigParts, completeBlock, extendBlock, homeAlerts, homeState, progress, undoComplete, upcomingBlocks, type Alert, type HomeState,
+  bigParts, completeBlock, extendBlock, extendWhy, homeAlerts, homeState, progress, undoComplete, upcomingBlocks, type Alert, type HomeState,
 } from '../lib/today.ts';
 import type { ViewProps } from '../ui.tsx';
 
@@ -211,7 +211,16 @@ export function Home({ db, update, today, now, go, notify }: ViewProps) {
                   aria-label={`목표 빼기: ${g.text}`}
                   onClick={() => {
                     update(d => ({ ...d, goals: d.goals.filter(x => x.id !== g.id) }));
-                    notify('목표를 뺐어요', () => update(d => (d.goals.some(x => x.id === g.id) ? d : { ...d, goals: [...d.goals, g] })));
+                    notify('목표를 뺐어요', () =>
+                      update(d => {
+                        const goals = restoreGoal(d.goals, g);
+                        if (!goals) {
+                          notify(`그 사이 오늘 목표 ${MAX_GOALS}개가 다 차서 되돌리지 못했어요`);
+                          return d;
+                        }
+                        return { ...d, goals };
+                      }),
+                    );
                   }}
                 >
                   빼기
@@ -325,12 +334,20 @@ function Hero({ st, now, db, update, notify }: { st: HomeState; now: number } & 
     const extend = () => {
       const r = extendBlock(db.blocks, b.id);
       if (!r.ok) return;
+      // 화면의 값으로 검사하고, 저장은 최신 값 위에 다시 계산한다. 최신 값에서 막히면 그 이유를 알린다.
+      let again: ReturnType<typeof extendBlock> = r;
       update(d => {
-        const again = extendBlock(d.blocks, b.id);
+        again = extendBlock(d.blocks, b.id);
         return again.ok ? { ...d, blocks: again.blocks } : d;
       });
-      notify(`${r.from} → ${r.to}으로 늘렸어요`, () =>
-        update(d => ({ ...d, blocks: d.blocks.map(x => (x.id === b.id && x.end === r.to ? { ...x, end: r.from } : x)) })),
+      // again 은 update 안에서 바뀌므로 타입 좁히기를 풀어 둔다.
+      const done = again as ReturnType<typeof extendBlock>;
+      if (!done.ok) {
+        notify(extendWhy(done));
+        return;
+      }
+      notify(`${done.from} → ${done.to}으로 늘렸어요`, () =>
+        update(d => ({ ...d, blocks: d.blocks.map(x => (x.id === b.id && x.end === done.to ? { ...x, end: done.from } : x)) })),
       );
     };
     return (
@@ -420,11 +437,3 @@ function Hero({ st, now, db, update, notify }: { st: HomeState; now: number } & 
   return null;
 }
 
-function extendWhy(r: Exclude<ReturnType<typeof extendBlock>, { ok: true }>): string {
-  if (r.reason === 'DAY_END') return '24:00까지라 더 늘릴 수 없어요.';
-  if (!('conflict' in r)) return '';
-  const c: Block = r.conflict;
-  return r.reason === 'PROTECTED'
-    ? `${c.start} ${c.title}(${BLOCK_LABEL[c.kind]})은 줄이지 않아요.`
-    : `다음 블록(${c.start} ${c.title})과 겹쳐서 늘릴 수 없어요.`;
-}

@@ -3,6 +3,7 @@ import { useStore } from './lib/store.ts';
 import { dateStr, nowMin, uid } from './lib/date.ts';
 import { Modal, type Tab } from './ui.tsx';
 import { Backdrop } from './Backdrop.tsx';
+import { pushToast, type Toast } from './lib/toast.ts';
 import { Home } from './views/Home.tsx';
 import { Projects } from './views/Projects.tsx';
 import { Schedule } from './views/Schedule.tsx';
@@ -43,14 +44,13 @@ function fixedClock(): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-type Toast = { id: number; msg: string; undo?: () => void };
 
 export function App() {
   const { db, update, state, loadError, retry, reload, keepMine, keepLatest } = useStore();
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [clock, setClock] = useState(() => fixedClock() ?? new Date());
-  const [toast, setToast] = useState<Toast | null>(null);
-  const toastRef = useRef<HTMLDivElement>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const toastSeq = useRef(0);
   const [capOpen, setCapOpen] = useState(false);
   const [capText, setCapText] = useState('');
 
@@ -85,22 +85,13 @@ export function App() {
     };
   }, []);
 
-  // 알림은 6초 뒤 사라진다. 알림에 마우스가 올라가 있거나 초점이 있으면 기다린다.
-  useEffect(() => {
-    if (!toast) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const arm = () => {
-      timer = setTimeout(() => {
-        const el = toastRef.current;
-        if (el && (el.contains(document.activeElement) || el.matches(':hover'))) arm();
-        else setToast(null);
-      }, TOAST_MS);
-    };
-    arm();
-    return () => clearTimeout(timer);
-  }, [toast]);
 
-  const notify = useCallback((msg: string, undo?: () => void) => setToast({ id: Date.now(), msg, undo }), []);
+  // 알림은 쌓인다(최대 3개, 넘치면 되돌리기 없는 것부터 뺌). 새 알림이 와도 앞 알림의 [되돌리기]가 6초 전에 사라지지 않게.
+  const notify = useCallback(
+    (msg: string, undo?: () => void) => setToasts(ts => pushToast(ts, { id: ++toastSeq.current, msg, undo })),
+    [],
+  );
+  const dismiss = useCallback((id: number) => setToasts(ts => ts.filter(t => t.id !== id)), []);
 
   const go = (t: Tab) => {
     location.hash = t;
@@ -220,26 +211,46 @@ export function App() {
 
       <div className="toasts" role="region" aria-label="알림">
         <div role="status">
-          {toast && (
-            <div className="toast" ref={toastRef} key={toast.id}>
-              <span>{toast.msg}</span>
-              {toast.undo && (
-                <button
-                  onClick={() => {
-                    toast.undo!();
-                    setToast(null);
-                  }}
-                >
-                  되돌리기
-                </button>
-              )}
-              <button className="x" aria-label="알림 닫기" onClick={() => setToast(null)}>
-                ✕
-              </button>
-            </div>
-          )}
+          {toasts.map(t => (
+            <ToastItem key={t.id} toast={t} onClose={dismiss} />
+          ))}
         </div>
       </div>
     </>
+  );
+}
+
+/** 알림 하나. 6초 뒤 사라지고, 마우스가 올라가 있거나 초점이 있으면 기다린다. */
+function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      timer = setTimeout(() => {
+        const el = ref.current;
+        if (el && (el.contains(document.activeElement) || el.matches(':hover'))) arm();
+        else onClose(toast.id);
+      }, TOAST_MS);
+    };
+    arm();
+    return () => clearTimeout(timer);
+  }, [toast.id, onClose]);
+  return (
+    <div className="toast" ref={ref}>
+      <span>{toast.msg}</span>
+      {toast.undo && (
+        <button
+          onClick={() => {
+            onClose(toast.id);
+            toast.undo!();
+          }}
+        >
+          되돌리기
+        </button>
+      )}
+      <button className="x" aria-label="알림 닫기" onClick={() => onClose(toast.id)}>
+        ✕
+      </button>
+    </div>
   );
 }

@@ -12,3 +12,10 @@ export function addGoal(goals: Goal[], date: string, text: string, projectId?: s
   if (goals.filter(g => g.date === date).length >= MAX_GOALS) return { ok: false, error: 'LIMIT' };
   return { ok: true, goals: [...goals, { id: uid(), date, text: t, projectId: projectId || undefined, done: false }] };
 }
+
+/** "빼기"를 되돌린다. 그 사이 그날 목표가 다 찼으면 되살리지 않고 null. 이미 있으면 그대로. */
+export function restoreGoal(goals: Goal[], g: Goal): Goal[] | null {
+  if (goals.some(x => x.id === g.id)) return goals;
+  if (goals.filter(x => x.date === g.date).length >= MAX_GOALS) return null;
+  return [...goals, g];
+}

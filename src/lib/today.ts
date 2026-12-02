@@ -1,5 +1,5 @@
 // 홈 화면 로직 (순수 함수). 상태표와 문구 기준: design/home/PLAN.md
-import type { Block, BlockKind, DB, Goal } from './types.ts';
+import { BLOCK_LABEL, type Block, type BlockKind, type DB, type Goal } from './types.ts';
 import { computeBudget } from './budget.ts';
 import { checkBlock, dayBlocks } from './schedule.ts';
 import { isOverLimit, activeLoad } from './wip.ts';
@@ -115,6 +115,17 @@ export function extendBlock(blocks: Block[], id: string, by = 10): ExtendResult 
     return { ok: false, reason: r.error === 'PROTECTED_OVERLAP' ? 'PROTECTED' : 'OVERLAP', conflict };
   }
   return { ok: true, blocks: blocks.map(x => (x.id === id ? next : x)), from: b.end, to };
+}
+
+/** "10분 더"가 막힌 이유 한 줄. */
+export function extendWhy(r: Exclude<ExtendResult, { ok: true }>): string {
+  if (r.reason === 'DAY_END') return '24:00까지라 더 늘릴 수 없어요.';
+  if (!('conflict' in r)) return '이 블록이 없어졌거나 시각이 올바르지 않아요. 일정에서 확인해 주세요.';
+  const c = r.conflict;
+  // 완료한 블록은 홈 목록에서 빠져 있으므로 "다음 블록"이라고 하지 않는다(일정 탭에는 남아 있어 겹침은 막는다).
+  if (c.doneAt) return `완료한 블록(${c.start} ${c.title})과 겹쳐서 늘릴 수 없어요.`;
+  if (r.reason === 'PROTECTED') return `${c.start} ${c.title}(${BLOCK_LABEL[c.kind]})은 줄이지 않아요.`;
+  return `다음 블록(${c.start} ${c.title})과 겹쳐서 늘릴 수 없어요.`;
 }
 
 export interface Alert {
