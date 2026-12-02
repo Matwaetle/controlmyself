@@ -10,6 +10,9 @@ const UNSAVED_KEY = 'lifeos-unsaved';
 /** 지금 로그인한 계정(배포판 GET 응답의 email). 로컬 Node 서버에서는 없다. */
 let account: string | null = null;
 
+/** 배포판(계정 로그인)에서 불러왔는지. 로컬 Node 서버면 false. */
+export const signedIn = () => account !== null;
+
 /** 로그인 화면으로 보낸다. 저장 못 한 판이 있으면 계정과 함께 sessionStorage에 남겨 로그인 뒤 되살린다. */
 function toLogin(unsaved: DB | null): void {
   if (unsaved && account) {

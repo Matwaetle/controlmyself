@@ -153,26 +153,10 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; }
 .field-deadline > .link, .field-deadline > .muted { align-self: flex-start; font-size: 13px; }
 .form > button[type=submit] { margin-top: .3rem; }
 .unit { display: flex; align-items: center; gap: .4rem; }
-.unit input { width: 6rem; }
-.metrics { display: flex; gap: .8rem; flex-wrap: wrap; }
-.metric { flex: 1; min-width: 9rem; background: var(--edge); border-radius: 10px; padding: .6rem .8rem; display: flex; flex-direction: column; }
-.metric b { font-family: var(--serif); font-weight: 400; font-size: 1.35rem; }
-.metric span { font-size: 14px; color: var(--sub); }
 .goals { list-style: none; padding: 0; margin: 0 0 .6rem; }
 .goals li { display: flex; justify-content: space-between; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--line); }
 .goals li.done { color: var(--sub); text-decoration: line-through; }
 .goals.compact li { justify-content: flex-start; }
-
-/* 일정 블록 (일정 탭) */
-.blocks { list-style: none; padding: 0; margin: 0; }
-.blocks li { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding: .55rem .8rem; border: 1px solid var(--edge); margin-bottom: .35rem; background: var(--card); border-radius: 10px; }
-.blocks .time { font-family: var(--serif); font-variant-numeric: tabular-nums; color: var(--sub); min-width: 6.5rem; }
-.blocks .grow { flex: 1; }
-.blocks li.current { background: var(--panel); font-weight: 600; }
-.blocks li.past { opacity: .55; }
-.blocks .done-mark { font-size: 14px; color: var(--sub); }
-.schedule { display: grid; gap: 1rem; grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr); align-items: start; }
-@media (max-width: 800px) { .schedule { grid-template-columns: 1fr; } }
 
 /* 프로젝트 */
 .status-group { margin-top: 1.2rem; }
@@ -195,10 +179,6 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; }
 /* 인박스·회고 */
 .inbox { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
 .inbox.done li { padding: .3rem 0; border-bottom: 1px solid var(--line); }
-.retros { padding-left: 1rem; }
-.result { display: flex; gap: 1.5rem; flex-wrap: wrap; padding: .7rem; background: var(--edge); border-radius: 10px; margin: .6rem 0; }
-.result.bad { background: var(--danger-bg); }
-.result b { font-family: var(--serif); font-weight: 400; font-size: 1.25rem; margin-left: .3rem; }
 
 /* ── 홈 ── */
 .hero { text-align: center; padding: clamp(40px, 9vh, 100px) 0 clamp(28px, 4.5vh, 44px); }
