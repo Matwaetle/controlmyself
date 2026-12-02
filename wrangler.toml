@@ -1,5 +1,5 @@
 # Cloudflare Pages 설정. 배포: npm run deploy  (설계: docs/deploy-cloudflare.md)
-# 이메일·Access AUD·팀 도메인은 여기 쓰지 않는다 — `wrangler pages secret put` 비밀 변수로만.
+# 이메일·세션 비밀은 여기 쓰지 않는다 — `wrangler pages secret put` 비밀 변수로만.
 name = "lifeos"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
@@ -9,3 +9,8 @@ binding = "DB"
 database_name = "lifeos"
 database_id = "653e7dcb-1aa3-41ee-a043-aa2389e54bf1"
 migrations_dir = "migrations"
+
+# 공개값(study.dshs.work와 같은 구글 OAuth 클라이언트). 비밀 변수: SESSION_SECRET, ALLOWED_EMAILS
+[vars]
+GOOGLE_CLIENT_ID = "392276458331-4dh3dahplq97eqafej79a7np5ac02dq9.apps.googleusercontent.com"
+

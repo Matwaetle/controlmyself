@@ -1,8 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DB } from './types.ts';
+import { isValidDB } from '../../server/validate.ts';
 
 export type SaveState = 'loading' | 'saved' | 'saving' | 'error' | 'conflict';
 export type Update = (fn: (db: DB) => DB) => void;
+
+const UNSAVED_KEY = 'lifeos-unsaved';
+
+/** 지금 로그인한 계정(배포판 GET 응답의 email). 로컬 Node 서버에서는 없다. */
+let account: string | null = null;
+
+/** 로그인 화면으로 보낸다. 저장 못 한 판이 있으면 계정과 함께 sessionStorage에 남겨 로그인 뒤 되살린다. */
+function toLogin(unsaved: DB | null): void {
+  if (unsaved && account) {
+    try {
+      sessionStorage.setItem(UNSAVED_KEY, JSON.stringify({ email: account, db: unsaved }));
+    } catch {
+      /* 저장소를 못 쓰면 어쩔 수 없다 */
+    }
+  }
+  location.assign('/auth/login');
+}
+
+/** 같은 계정이 남긴 사본만 돌려준다(다른 계정으로 로그인했으면 버린다). */
+function takeUnsaved(email: string | null): DB | null {
+  try {
+    const s = sessionStorage.getItem(UNSAVED_KEY);
+    if (!s) return null;
+    sessionStorage.removeItem(UNSAVED_KEY);
+    const v = JSON.parse(s) as { email?: unknown; db?: unknown };
+    return email && v?.email === email && isValidDB(v.db) ? v.db : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * 서버의 data/lifeos.json 과 동기화한다. 변경은 즉시 화면에 반영하고, 저장은 한 번에 하나씩 순서대로 보낸다.
@@ -26,10 +57,15 @@ export function useStore() {
     const startGen = gen.current;
     try {
       const r = await fetch('/api/db');
+      if (r.status === 401) return toLogin(null); // 배포판: 로그인 만료
       if (!r.ok) throw new Error(`불러오기 실패 (${r.status})`);
-      const body = (await r.json()) as { rev: number; db: DB };
+      const body = (await r.json()) as { rev: number; db: DB; email?: string };
+      account = typeof body.email === 'string' ? body.email : null;
       // 응답을 기다리는 동안 편집이 있었으면 이 응답은 버린다.
       if (gen.current !== startGen || dirty.current || inflight.current) return;
+      // 로그인 만료로 저장하지 못하고 넘어간 판이 있으면 충돌 배너로 고르게 한다.
+      const unsaved = takeUnsaved(account);
+      if (unsaved) lost.current = unsaved;
       rev.current = body.rev;
       latest.current = body.db;
       setDb(body.db);
@@ -64,6 +100,9 @@ export function useStore() {
         gen.current++;
         setDb(body.db);
         setState('conflict');
+        failed = true;
+      } else if (r.status === 401) {
+        toLogin(latest.current);
         failed = true;
       } else if (!r.ok) {
         throw new Error(String(r.status));
