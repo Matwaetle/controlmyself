@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIFE OS — 홈</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300;0,7..72,400;1,7..72,300&family=Noto+Serif+KR:wght@300;400&display=swap" rel="stylesheet">
+<!--
+레퍼런스 잠금 — 주: berryreader-com
+ 살릴 것: 세이지 바탕 #d3d8d1, 벽에 비친 흐린 나뭇잎 그림자, 얇은 세리프 300(-0.035em, 행간 1.04~1.15), 중간 톤 본문 #6e726d,
+          반투명 밝은 알약 메뉴, 짙은 면은 버튼 하나(#2f322f), 모서리 9~12px, 크고 부드러운 그림자 하나
+ 역할: 짙은 면 = 주 버튼(적기)과 "지금" 표시만 / 세리프 = 숫자·제목·시각 / 고딕(Pretendard) = 본문
+ 저녁(다크): 같은 구조, 바탕 #1c201c, 잎 그림자는 더 진하게, 글자 #e3e7e0
+ 글자 바닥: 본문 16.5px, 목록 16.5px, 보조 14~15px
+-->
+<style>
+:root{--bg:#d3d8d1;--ink:#2f322f;--sub:#646862;--panel:rgba(255,255,255,.62);--card:rgba(255,255,255,.4);--edge:rgba(255,255,255,.55);--line:rgba(47,50,47,.13);
+ --leaf:#3b443a;--leafo:.3;--sun:rgba(255,250,235,.5);--btn:#2f322f;--btnink:#e8ece6;--shadow:0 40px 80px -30px rgba(30,34,30,.45);
+ --serif:"Literata","Noto Serif KR",serif;--ko-serif:"Noto Serif KR","Literata",serif;--sans:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c201c;--ink:#e3e7e0;--sub:#a3a99f;--panel:rgba(255,255,255,.08);--card:rgba(255,255,255,.05);--edge:rgba(255,255,255,.09);--line:rgba(227,231,224,.12);
+ --leaf:#000;--leafo:.55;--sun:rgba(200,215,190,.07);--btn:#e3e7e0;--btnink:#1c201c;--shadow:0 40px 80px -30px rgba(0,0,0,.7)}}
+:root[data-theme=dark]{--bg:#1c201c;--ink:#e3e7e0;--sub:#a3a99f;--panel:rgba(255,255,255,.08);--card:rgba(255,255,255,.05);--edge:rgba(255,255,255,.09);--line:rgba(227,231,224,.12);
+ --leaf:#000;--leafo:.55;--sun:rgba(200,215,190,.07);--btn:#e3e7e0;--btnink:#1c201c;--shadow:0 40px 80px -30px rgba(0,0,0,.7)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{min-height:100svh;background:var(--bg);color:var(--ink);font:400 16.5px/1.55 var(--sans);letter-spacing:-.01em;overflow-x:hidden;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+
+/* ── 재질: 햇빛 얼룩 + 나뭇잎 그림자 두 겹(먼 겹은 더 흐리게) + 입자 ── */
+body{position:relative}
+.sun{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(55% 45% at 30% 28%,var(--sun),transparent 70%),radial-gradient(70% 55% at 50% 110%,var(--sun),transparent 70%)}
+.leaves{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:var(--leafo)}
+.leaves .far{filter:blur(16px);opacity:.85;transform-origin:10% 0;animation:sway 11s ease-in-out infinite alternate}
+.leaves .near{filter:blur(7px);transform-origin:85% 0;animation:sway2 8s ease-in-out infinite alternate}
+@keyframes sway{to{transform:rotate(1.4deg) translate(.6%,.4%)}}
+@keyframes sway2{to{transform:rotate(-1.8deg) translate(-.5%,.6%)}}
+.grain{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.17;mix-blend-mode:multiply;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .grain{mix-blend-mode:screen;opacity:.07}}
+:root[data-theme=dark] .grain{mix-blend-mode:screen;opacity:.07}
+@media (prefers-reduced-motion:reduce){.leaves *{animation:none!important}}
+
+.wrap{position:relative;z-index:2;min-height:100svh;padding:20px clamp(16px,3vw,44px) 48px;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.logo{font-family:var(--serif);font-size:22px;font-weight:400;letter-spacing:-.02em;white-space:nowrap}
+.logo i{font-style:italic;font-weight:300}
+.pill{display:flex;gap:2px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--edge);border-radius:12px;padding:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.pill::-webkit-scrollbar{display:none}
+.pill a{font-size:14.5px;color:var(--sub);text-decoration:none;padding:7px 12px;border-radius:9px;white-space:nowrap}
+.pill a:hover{color:var(--ink)}
+.pill a[aria-current]{color:var(--ink);background:var(--edge)}
+.pill a:focus-visible,.cap button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pill sup{font-size:11px;margin-left:2px;color:var(--ink)}
+
+.hero{text-align:center;padding:clamp(40px,9vh,100px) 0 clamp(28px,4.5vh,44px)}
+.kick{font-size:15px;color:var(--sub)}
+.kick b{font-weight:500;color:var(--ink)}
+.num{font-family:var(--serif);font-weight:300;font-size:clamp(120px,17vw,250px);line-height:1;letter-spacing:-.045em;font-variant-numeric:lining-nums tabular-nums;margin-top:8px}
+.num i{font-style:italic;font-size:.3em;letter-spacing:-.02em;margin-left:.08em}
+.num .left{font-family:var(--ko-serif);font-weight:400;font-size:clamp(26px,2.6vw,40px);letter-spacing:-.03em;margin-left:.25em}
+.blockacts{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.blockacts button{font:600 14.5px/1 var(--sans);padding:12px 18px;border-radius:10px;cursor:pointer;border:1px solid var(--line);background:var(--edge);color:var(--ink)}
+.blockacts button.pri{background:var(--btn);color:var(--btnink);border-color:transparent;padding:12px 22px}
+.blockacts button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.title{font-family:var(--ko-serif);font-weight:300;font-size:clamp(28px,3.4vw,48px);line-height:1.15;letter-spacing:-.035em;margin-top:4px;text-wrap:balance}
+.cond{color:var(--sub);margin-top:12px;font-size:17px}
+.track{width:min(440px,84%);margin:24px auto 0}
+.track .bar{height:2px;background:var(--line);border-radius:2px;position:relative}
+.track .bar i{position:absolute;inset:0 auto 0 0;width:var(--p,42%);background:var(--ink);border-radius:2px}
+.track .bar i::after{content:"";position:absolute;right:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 15%,transparent)}
+.track .ends{display:flex;justify-content:space-between;margin-top:8px;font-family:var(--serif);font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.cap{margin:30px auto 0;display:flex;align-items:center;gap:8px;width:min(560px,100%);background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--edge);border-radius:12px;padding:6px 6px 6px 16px;box-shadow:var(--shadow)}
+.cap input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink);outline:0}.cap input::placeholder{color:var(--sub)}
+.cap kbd{font:13px var(--sans);color:var(--sub);white-space:nowrap}
+.cap button{border:1px solid var(--line);background:var(--edge);color:var(--ink);font:600 13px/1 var(--sans);letter-spacing:.04em;padding:11px 16px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.cap button:hover{opacity:.88}
+
+.cols{display:grid;align-items:stretch;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.4vw,28px);max-width:1180px;width:100%;margin:0 auto}
+.card{background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--edge);border-radius:14px;padding:20px 22px 12px}
+.card h2{font-family:var(--serif);font-weight:400;font-size:23px;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.card h2 span{font-family:var(--sans);font-size:14px;color:var(--sub);letter-spacing:0}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;padding:11px 0;border-top:1px solid var(--line);align-items:baseline}
+.row .r{font-family:var(--serif);font-size:15.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.row.now{font-weight:600}
+.row.now .r{color:var(--ink);display:inline-flex;align-items:center;gap:7px;font-family:var(--sans);font-size:14px;font-weight:600}
+.row.now .r::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink);animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.25}}
+.row small{display:block;font-weight:400;font-size:14.5px;color:var(--sub)}
+.goal{grid-template-columns:22px 1fr auto;cursor:pointer}
+.goal input{appearance:none;width:15px;height:15px;border:1.3px solid var(--ink);border-radius:4px;cursor:pointer;align-self:center;display:grid;place-content:center}
+.goal input:checked{background:var(--ink)}
+.goal input:checked::after{content:"";width:7px;height:4px;border:1.6px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.goal input:checked+span{text-decoration:line-through;color:var(--sub)}
+.goal input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.note{padding:11px 0;border-top:1px solid var(--line)}.note b{font-weight:600}.note a{color:var(--ink);text-underline-offset:3px}
+.note.warn::before{content:"!";display:inline-grid;place-content:center;width:18px;height:18px;border-radius:50%;background:var(--btn);color:var(--btnink);font:700 11px/1 var(--sans);margin-right:8px;vertical-align:1px}
+
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts button{font:500 14px/1 var(--sans);padding:9px 12px;border-radius:9px;cursor:pointer;border:1px solid var(--line);background:var(--edge);color:var(--ink)}
+.acts button small{font-weight:400;color:var(--sub);margin-left:4px}
+.empty .cap button{background:var(--btn);color:var(--btnink);border-color:transparent}
+.card h2 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink);margin-left:8px;vertical-align:.2em}
+.acts button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.card.alert{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.more{display:none}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;z-index:5;background:var(--btn);color:var(--btnink);padding:11px 16px;border-radius:10px;font-size:15px;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* 빈 상태 */
+#empty{flex:1;display:flex;align-items:center;justify-content:center}
+.empty .num{font-size:clamp(96px,12vw,170px)}
+.empty .num-l{font-size:15px;color:var(--sub);margin-top:2px}
+.empty .start{margin-top:22px}
+.hint{font-size:15px;color:var(--sub);margin-top:14px}
+.hint b{color:var(--ink);font-weight:500}
+[hidden]{display:none!important}
+
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+@media (max-width:520px){header{flex-direction:column;align-items:stretch;gap:12px}.cap kbd{display:none}
+ .pill{justify-content:space-between}.pill a{padding:7px 8px;font-size:14px}.pill .wide{display:none}.more{display:inline}
+ .empty .cap{flex-wrap:wrap;padding:6px}.empty .cap input{padding:8px 10px;flex-basis:100%}.empty .cap button{flex:1;padding:13px}}
+</style></head>
+<body>
+<svg class="leaves" aria-hidden="true" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice"><g class="far" fill="var(--leaf)" stroke="var(--leaf)"></g><g class="near" fill="var(--leaf)" stroke="var(--leaf)"></g></svg>
+<div class="sun" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>
+
+<div class="wrap">
+<header>
+ <div class="logo">Life <i>OS</i></div>
+ <nav class="pill" aria-label="주 메뉴"><a href="#" aria-current="page">홈</a><a href="#">프로젝트</a><a href="#">일정</a><a href="#">인박스<sup>3</sup></a><a href="#">회고</a><a href="#" class="wide">시간 예산</a><a href="#" class="more" aria-label="더보기: 시간 예산">더보기</a></nav>
+</header>
+
+<!-- 진행 중 -->
+<main id="full">
+<section class="hero" aria-label="지금 할 일, 남은 시간 70분">
+ <p class="kick"><b>시험 집중 모드</b> · 기말고사 · 지금 <span class="clock">19:40</span></p>
+ <div class="num">70<i>분</i><span class="left">남음</span></div>
+ <h1 class="title">일반물리, 전자기 유도</h1>
+ <p class="cond">끝낼 기준 — 개념 정리와 문제 10개</p>
+ <div class="track"><div class="bar" role="progressbar" aria-label="이 블록 진행" aria-valuenow="36" aria-valuemin="0" aria-valuemax="100"><i style="--p:36%"></i></div><div class="ends"><span>19:00 시작</span><span>110분 중 40분 지남</span><span>20:50 끝</span></div></div>
+ <div class="blockacts"><button type="button" class="pri" data-toast="블록 완료 — 다음은 20:50 휴식">블록 완료</button><button type="button" data-toast="20:50 → 21:00으로 늘렸어요">10분 더</button></div>
+ <form class="cap" data-toast="인박스에 담았어요 · 4개"><input placeholder="떠오른 것 바로 적기 (인박스로)" aria-label="떠오른 것 바로 적기"><kbd>Ctrl K</kbd><button type="submit">적기</button></form>
+</section>
+<section class="cols" aria-label="오늘 요약">
+ <div class="card"><h2>오늘 <span>12월 2일 수요일</span></h2>
+  <div class="row now"><span>기말고사 — 전자기 유도<small>개념 정리 + 문제 10개</small></span><span class="r">지금</span></div>
+  <div class="row"><span>휴식</span><span class="r">20:50부터</span></div>
+  <div class="row"><span>KYPT 연구 블록</span><span class="r">21:10부터</span></div>
+  <div class="row"><span>자유 시간 · 보호됨</span><span class="r">23:00부터</span></div></div>
+ <div class="card"><h2>목표 <span>3개 중 1개 완료</span></h2>
+  <label class="row goal"><input type="checkbox"><span>전자기 유도 개념 + 문제 10개</span><span class="r">기말고사</span></label>
+  <label class="row goal"><input type="checkbox"><span>KYPT 연구 블록 진행</span><span class="r">KYPT 연구</span></label>
+  <label class="row goal"><input type="checkbox" checked><span>가벼운 러닝 10km</span><span class="r">운동</span></label></div>
+ <div class="card alert"><h2>확인할 것 <span>2건</span></h2>
+  <div class="note warn"><b>23:00 전까지 1시간 54분 모자랍니다.</b>
+   <small style="display:block;color:var(--sub);font-size:14.5px;margin-top:2px">남은 작업 3시간 10분 · 쓸 수 있는 시간 1시간 16분. 수면·여가는 지키고 KYPT를 조정하세요.</small>
+   <div class="acts"><button type="button" data-toast="KYPT 블록을 40분으로 줄였어요 · 모자란 시간 44분">KYPT 40분으로 줄이기<small>→ 모자란 시간 44분</small></button><button type="button" data-toast="KYPT 블록을 내일로 옮겼어요 · 모자란 시간 없음">내일로 미루기<small>→ 모자란 시간 0분</small></button></div></div>
+  <p class="note">정리 안 한 인박스 3개 — <a href="#">보기</a></p></div>
+</section>
+</main>
+
+<!-- 처음 켰을 때 -->
+<main id="empty" class="empty" hidden>
+<section class="hero" aria-label="오늘 목표 정하기">
+ <p class="kick"><b>12월 2일 수요일</b> · 지금 <span class="clock">19:40</span></p>
+ <div class="num">0<i>/ 3</i></div>
+ <p class="num-l">오늘 정한 목표</p>
+ <h1 class="title start">오늘 꼭 할 일 하나를 적어 보세요</h1>
+ <p class="cond">목표는 세 개까지. 하나만 적어도 하루가 시작됩니다.</p>
+ <form class="cap" data-toast="오늘 목표 1개를 정했어요"><input placeholder="예: 전자기 유도 문제 10개" aria-label="오늘 목표"><button type="submit">목표로 추가</button></form>
+ <p class="hint">떠오르는 건 아무 때나 <b>Ctrl K</b>로 인박스에 적어 둘 수 있어요.</p>
+</section>
+</main>
+</div>
+
+<script>
+// 나뭇잎 그림자: 가지 몇 개에 크기가 다른 잎을 번갈아 단다(고정 시드라 매번 같은 모양)
+(() => {
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const NS = "http://www.w3.org/2000/svg";
+  const branch = (g, x0, y0, cx, cy, x1, y1, n, size) => {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", `M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`); p.setAttribute("fill", "none"); p.setAttribute("stroke-width", size / 9); g.append(p);
+    for (let i = 1; i <= n; i++) {
+      const t = i / (n + 1), u = 1 - t;
+      const x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+      const dx = 2 * u * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * u * (cy - y0) + 2 * t * (y1 - cy);
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI + (i % 2 ? 1 : -1) * (35 + rnd() * 25);
+      const len = size * (0.6 + rnd() * 0.6) * (1 - t * 0.35), w = len * (0.2 + rnd() * 0.08);
+      const e = document.createElementNS(NS, "path");
+      e.setAttribute("d", `M0 0 Q${len * 0.5} ${-w} ${len} 0 Q${len * 0.5} ${w} 0 0Z`);
+      e.setAttribute("transform", `translate(${x} ${y}) rotate(${ang})`); e.setAttribute("stroke", "none"); g.append(e);
+    }
+  };
+  const far = document.querySelector(".leaves .far"), near = document.querySelector(".leaves .near");
+  branch(far, -80, 40, 300, 120, 620, 470, 16, 95);
+  branch(far, 1280, 620, 1000, 520, 760, 880, 10, 85);
+  branch(near, 1260, -40, 1010, 160, 940, 560, 14, 110);
+  branch(near, -60, 520, 120, 600, 260, 900, 7, 80);
+})();
+// 시각: 시안은 저녁 장면 19:40으로 고정(?live면 실제 시계)
+const tick = () => { const v = new URLSearchParams(location.search).has("live") ? new Date().toTimeString().slice(0, 5) : "19:40"; document.querySelectorAll(".clock").forEach((c) => (c.textContent = v)); };
+tick(); setInterval(tick, 15000);
+// 확인 알림
+const toast = Object.assign(document.createElement("div"), { className: "toast", role: "status" }); document.body.append(toast);
+const say = (m) => { toast.textContent = m; toast.classList.add("on"); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove("on"), 2200); };
+document.querySelectorAll("form.cap").forEach((f) => f.addEventListener("submit", (e) => { e.preventDefault(); const i = f.querySelector("input"); if (!i.value.trim()) { i.focus(); return; } i.value = ""; say(f.dataset.toast); }));
+document.querySelectorAll("[data-toast]:not(form)").forEach((b) => b.addEventListener("click", () => say(b.dataset.toast)));
+// ?empty → 처음 켰을 때 화면, ?theme=dark|light → 강제 테마
+const q = new URLSearchParams(location.search);
+if (q.has("empty")) { document.getElementById("full").hidden = true; document.getElementById("empty").hidden = false; }
+if (q.get("theme")) document.documentElement.dataset.theme = q.get("theme");
+// Ctrl K → 적기 칸
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); document.querySelector("main:not([hidden]) .cap input").focus(); } });
+</script>
+</body></html>

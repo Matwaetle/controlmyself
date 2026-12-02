@@ -1,6 +1,6 @@
 import { computeBudget } from '../lib/budget.ts';
 import { fmtHours } from '../lib/date.ts';
-import type { Budget } from '../lib/types.ts';
+import { MODE_LABEL, type Budget, type Mode } from '../lib/types.ts';
 import type { ViewProps } from '../ui.tsx';
 
 const FIELDS: { key: keyof Budget; label: string; hint: string }[] = [
@@ -89,6 +89,20 @@ export function Settings({ db, update }: ViewProps) {
       <section className="card">
         <h2>설정</h2>
         <div className="fields">
+          <label>
+            지금 모드
+            <select
+              value={db.settings.mode}
+              onChange={e => update(d => ({ ...d, settings: { ...d.settings, mode: e.target.value as Mode } }))}
+            >
+              {(Object.keys(MODE_LABEL) as Mode[]).map(m => (
+                <option key={m} value={m}>
+                  {MODE_LABEL[m]} 모드
+                </option>
+              ))}
+            </select>
+            <small className="muted">휴식 모드에서는 홈의 목표·경고를 숨겨요</small>
+          </label>
           <label>
             활성 프로젝트 제한 (WIP)
             <input

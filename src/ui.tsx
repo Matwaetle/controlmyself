@@ -8,6 +8,8 @@ export interface ViewProps {
   today: string;
   now: number; // 자정부터 분
   go: (tab: Tab) => void;
+  /** 화면 아래 짧은 알림. undo 가 있으면 [되돌리기] 버튼이 붙는다. */
+  notify: (msg: string, undo?: () => void) => void;
 }
 
 export type Tab = 'home' | 'projects' | 'schedule' | 'inbox' | 'retro' | 'settings';

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { checkBlock, dayBlocks, workMinutes } from '../lib/schedule.ts';
 import { computeBudget } from '../lib/budget.ts';
-import { addDays, fmtHours, toMin, uid } from '../lib/date.ts';
+import { addDays, fmtHours, minutesToHHMM, toMin, uid } from '../lib/date.ts';
 import { BLOCK_LABEL, type Block, type BlockKind } from '../lib/types.ts';
 import type { ViewProps } from '../ui.tsx';
+import { undoComplete } from '../lib/today.ts';
 
 const KINDS = Object.keys(BLOCK_LABEL) as BlockKind[];
 
@@ -53,7 +54,9 @@ export function Schedule({ db, update, today, now }: ViewProps) {
     update(d => {
       let next = d.blocks;
       for (const b of prev) {
-        const copy = { ...b, id: uid(), date };
+        // 완료 기록은 그날의 것이라 복사하지 않는다.
+        const { doneAt: _done, ...rest } = b;
+        const copy: Block = { ...rest, id: uid(), date };
         if (checkBlock(next, copy).ok) next = [...next, copy];
         else skipped++;
       }
@@ -90,7 +93,7 @@ export function Schedule({ db, update, today, now }: ViewProps) {
         <ul className="blocks big">
           {blocks.length === 0 && <li className="muted">블록이 없어요.</li>}
           {blocks.map(b => {
-            const isNow = date === today && toMin(b.start) <= now && now < toMin(b.end);
+            const isNow = !b.doneAt && date === today && toMin(b.start) <= now && now < toMin(b.end);
             const past = date < today || (date === today && toMin(b.end) <= now);
             return (
               <li key={b.id} className={`kind-${b.kind} ${isNow ? 'current' : ''} ${past ? 'past' : ''}`}>
@@ -103,6 +106,14 @@ export function Schedule({ db, update, today, now }: ViewProps) {
                   {b.projectId && <small> · {db.projects.find(p => p.id === b.projectId)?.name}</small>}
                   {b.doneCriteria && <small className="muted"> · 완료 조건: {b.doneCriteria}</small>}
                 </span>
+                {b.doneAt && (
+                  <span className="done-mark">
+                    완료됨
+                    <button className="link" onClick={() => update(d => ({ ...d, blocks: undoComplete(d.blocks, b.id) }))}>
+                      되돌리기
+                    </button>
+                  </span>
+                )}
                 <button className="link" onClick={() => update(d => ({ ...d, blocks: d.blocks.filter(x => x.id !== b.id) }))}>
                   삭제
                 </button>
@@ -169,8 +180,4 @@ export function Schedule({ db, update, today, now }: ViewProps) {
       </div>
     </div>
   );
-}
-
-function minutesToHHMM(m: number): string {
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 }

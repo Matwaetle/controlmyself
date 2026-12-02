@@ -60,6 +60,8 @@ export interface Block {
   kind: BlockKind;
   projectId?: string;
   doneCriteria?: string;
+  /** 블록을 끝냈다고 누른 시각(ISO). 일정 시각은 그대로 두고 홈의 "지금·남은 일정"에서만 뺀다. */
+  doneAt?: string;
 }
 
 export type InboxStatus = 'new' | 'linked' | 'queued' | 'dropped';
