@@ -361,6 +361,10 @@ export async function middleware(request: Request, env: AuthEnv, next: () => Pro
       return json(200, { ok: true }, { 'Set-Cookie': cookie(SESSION_COOKIE, '', 0, 'Lax') });
     }
     if (pathname === '/auth' || pathname.startsWith('/auth/')) return json(404, { error: 'NOT_FOUND' });
+    // AI(MCP) 클라이언트의 OAuth 탐색이 로그인 화면으로 빠지지 않게. /mcp 자체는 functions/_middleware.ts가 먼저 받는다.
+    if (pathname.startsWith('/.well-known/oauth-') || pathname.startsWith('/.well-known/openid-') || pathname.startsWith('/mcp/')) {
+      return json(404, { error: 'NOT_FOUND' });
+    }
 
     const email = await readSession(request, cfg, deps.now());
     if (!email) {

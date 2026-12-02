@@ -50,7 +50,7 @@ export function makeDeps(keys: Keys, counter: { certs: number } = { certs: 0 }):
 
 export function fakeD1(): D1Like {
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
+  for (const m of ['0001_init.sql', '0002_ai_tokens.sql']) db.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
   return {
     prepare(sql) {
       const st = db.prepare(sql);

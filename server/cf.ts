@@ -23,7 +23,22 @@ export interface Env extends AuthEnv {
 
 interface Row { rev: number; data: string }
 
-async function current(env: Env, email: string): Promise<{ rev: number; db: DB }> {
+/** /api/db와 /mcp가 같이 쓰는 저장: rev 0이면 INSERT, 아니면 비교-교체. 900KB 넘으면 'TOO_LARGE'. */
+export async function saveDb(env: Env, email: string, rev: number, db: DB, nowMs: number): Promise<'OK' | 'CONFLICT' | 'TOO_LARGE'> {
+  const data = JSON.stringify(db);
+  if (new TextEncoder().encode(data).length > MAX_BODY) return 'TOO_LARGE';
+  const at = new Date(nowMs).toISOString();
+  const result = rev === 0
+    ? await env.DB.prepare(
+        'INSERT INTO dbs (email, rev, data, updated_at) VALUES (?1, 1, ?2, ?3) ON CONFLICT(email) DO NOTHING',
+      ).bind(email, data, at).run()
+    : await env.DB.prepare(
+        'UPDATE dbs SET prev_data = data, data = ?1, rev = rev + 1, updated_at = ?2 WHERE email = ?3 AND rev = ?4',
+      ).bind(data, at, email, rev).run();
+  return result.meta.changes === 1 ? 'OK' : 'CONFLICT';
+}
+
+export async function current(env: Env, email: string): Promise<{ rev: number; db: DB }> {
   const row = await env.DB.prepare('SELECT rev, data FROM dbs WHERE email = ?1').bind(email).first<Row>();
   if (!row) return { rev: 0, db: emptyDB() };
   const db = JSON.parse(row.data) as unknown; // 깨졌으면 바깥 catch → 500
@@ -49,18 +64,10 @@ async function put(request: Request, env: Env, email: string, deps: Deps): Promi
   if (typeof rev !== 'number' || !Number.isInteger(rev) || rev < 0 || !isValidDB(db)) {
     return json(400, { error: 'BAD_DB' });
   }
-  const data = JSON.stringify(db);
-  // 숫자 표기가 펼쳐지면 받은 본문보다 커질 수 있다 — 저장할 크기로 다시 잰다.
-  if (new TextEncoder().encode(data).length > MAX_BODY) return json(413, { error: 'TOO_LARGE' });
-  const at = new Date(deps.now()).toISOString();
-  const result = rev === 0
-    ? await env.DB.prepare(
-        'INSERT INTO dbs (email, rev, data, updated_at) VALUES (?1, 1, ?2, ?3) ON CONFLICT(email) DO NOTHING',
-      ).bind(email, data, at).run()
-    : await env.DB.prepare(
-        'UPDATE dbs SET prev_data = data, data = ?1, rev = rev + 1, updated_at = ?2 WHERE email = ?3 AND rev = ?4',
-      ).bind(data, at, email, rev).run();
-  if (result.meta.changes === 1) return json(200, { rev: rev + 1 });
+  // 숫자 표기가 펼쳐지면 받은 본문보다 커질 수 있다 — saveDb가 저장할 크기로 다시 잰다.
+  const r = await saveDb(env, email, rev, db, deps.now());
+  if (r === 'TOO_LARGE') return json(413, { error: 'TOO_LARGE' });
+  if (r === 'OK') return json(200, { rev: rev + 1 });
   return json(409, { error: 'CONFLICT', ...(await current(env, email)) });
 }
 

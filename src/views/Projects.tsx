@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { activeLoad, changeStatus, countsTowardWip, isOverLimit, type ActivateChoice } from '../lib/wip.ts';
 import { addDays, uid } from '../lib/date.ts';
 import { STATUS_LABEL, STATUS_ORDER, type Project, type ProjectStatus } from '../lib/types.ts';
@@ -232,6 +232,7 @@ export function Projects({ db, update, today }: ViewProps) {
 }
 
 function ProjectFields({ draft, set }: { draft: Draft; set: (d: Draft) => void }) {
+  const deadlineId = useId();
   const f = (k: keyof Draft) => ({
     value: draft[k] ?? '',
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => set({ ...draft, [k]: e.target.value }),
@@ -250,9 +251,17 @@ function ProjectFields({ draft, set }: { draft: Draft; set: (d: Draft) => void }
       <label>
         완료 조건 <input {...f('doneCriteria')} placeholder="무엇이 되면 끝인가" />
       </label>
-      <label>
-        마감일 <input type="date" {...f('deadline')} />
-      </label>
+      <div className="field-deadline">
+        <label htmlFor={deadlineId}>마감일</label>
+        <input id={deadlineId} type="date" {...f('deadline')} />
+        {draft.deadline ? (
+          <button type="button" className="link" onClick={() => set({ ...draft, deadline: '' })}>
+            기한 없음으로 바꾸기
+          </button>
+        ) : (
+          <span className="muted">비워 두면 기한 없음</span>
+        )}
+      </div>
       <label>
         다음 행동 <input {...f('nextAction')} placeholder="바로 할 수 있는 한 가지" />
       </label>

@@ -149,6 +149,8 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; }
 .tag { font-size: 13px; background: var(--edge); color: var(--sub); padding: .05rem .45rem; border-radius: 5px; margin-left: .35rem; }
 .fields { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); margin: .5rem 0; }
 .fields label { display: flex; flex-direction: column; gap: .2rem; font-size: 15px; }
+.field-deadline { display: flex; flex-direction: column; gap: .2rem; font-size: 15px; }
+.field-deadline > .link, .field-deadline > .muted { align-self: flex-start; font-size: 13px; }
 .form > button[type=submit] { margin-top: .3rem; }
 .unit { display: flex; align-items: center; gap: .4rem; }
 .unit input { width: 6rem; }
